@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>반응속도 테스트 · 시각·소리 반응속도 측정</title>
+<meta name="description" content="초록색이 되면, 또는 삐 소리가 나면 바로 누르세요. 5번 재서 평균·중앙값·최고 기록을 ms로 보여 주고, 평균 반응속도(약 280ms)와 비교합니다. 화면·소리 지연 보정, 무료.">
+<link rel="canonical" href="https://kyoobaeklee.github.io/reaction-test/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="반응속도 테스트 — 시각·소리 반응속도 ms 측정">
+<meta property="og:description" content="5번 재서 평균·중앙값·최고 기록. 내 반응속도는 평균(약 280ms)보다 빠를까?">
+<meta property="og:url" content="https://kyoobaeklee.github.io/reaction-test/">
+<meta property="og:locale" content="ko_KR">
+<style>
+  :root { --c:#1f6feb; --bg:#f6f8fa; --warn:#cf222e; --ok:#1a7f37; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; background:var(--bg); color:#1f2328; line-height:1.6; }
+  main { max-width:640px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.4rem; margin:8px 0 4px; }
+  h2 { font-size:1.15rem; margin-top:32px; }
+  .card { background:#fff; border:1px solid #d0d7de; border-radius:12px; padding:16px; margin:16px 0; }
+  table { width:100%; border-collapse:collapse; margin-top:12px; }
+  td, th { padding:8px 4px; border-bottom:1px solid #eaeef2; text-align:left; }
+  td:last-child, th:last-child { text-align:right; font-weight:600; }
+  tr.big td { font-size:1.2rem; color:var(--c); }
+  .sub { color:#59636e; font-size:.9rem; }
+  .src { background:#fff8e1; border:1px solid #f0d58c; border-radius:12px; padding:12px 16px; font-size:.9rem; }
+  .seg { display:flex; gap:6px; margin-bottom:12px; }
+  .seg button { flex:1; font-size:1rem; padding:9px 4px; border:1px solid #d0d7de; border-radius:8px; background:#fff; cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:var(--c); color:#fff; border-color:var(--c); font-weight:700; }
+  #pad { height:300px; border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:16px;
+         color:#fff; font-size:1.25rem; font-weight:700; user-select:none; -webkit-user-select:none; touch-action:manipulation; cursor:pointer; background:#2b5eb8; outline-offset:3px; }
+  #pad .ms { font-size:2.6rem; line-height:1.2; }
+  #pad .hint { font-size:.95rem; font-weight:400; opacity:.9; margin-top:6px; }
+  #pad.wait { background:#c62828; } #pad.go { background:#2e9d3f; } #pad.early { background:#6e7781; } #pad.audio { background:#4a3f8c; }
+  .dots { display:flex; gap:6px; justify-content:center; margin-top:10px; }
+  .dots span { width:12px; height:12px; border-radius:50%; background:#d0d7de; } .dots span.on { background:var(--c); }
+  footer { color:#59636e; font-size:.85rem; margin:32px 0; }
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9707890119479925" crossorigin="anonymous"></script>
+</head>
+<body>
+<main>
+<h1>반응속도 테스트 (시각·소리)</h1>
+<p class="sub">빨간 화면이 초록색으로 바뀌는 순간(소리 모드는 삐 소리가 나는 순간) 화면을 누르거나 스페이스바를 누르세요. 5번 재서 평균·중앙값·최고 기록을 밀리초(ms)로 보여 줍니다.</p>
+
+<section class="card" aria-label="반응속도 측정">
+  <div class="seg" role="group" aria-label="측정 방식">
+    <button type="button" id="mVis" aria-pressed="true">화면 색(시각)</button>
+    <button type="button" id="mAud" aria-pressed="false">삐 소리(청각)</button>
+  </div>
+  <div id="pad" role="button" tabindex="0" aria-live="assertive"></div>
+  <div class="dots" id="dots" aria-hidden="true"></div>
+  <table id="out"></table>
+  <p class="sub" id="hist" style="margin:10px 0 0"></p>
+</section>
+
+<article>
+<h2>평균 반응속도는 몇 ms일까</h2>
+<p>웹에서 재는 반응속도 테스트의 대표 기준은 <b>약 280ms</b>입니다. 세계에서 가장 많이 쓰는 반응속도 측정 사이트(Human Benchmark)의 8,100만 명 평균으로, 미국 우스터 공대(WPI) 연구진의 2025년 논문이 이 값을 인용했습니다. 같은 논문에서 FPS 게이머 위주로 잰 연구들은 평균이 <b>약 220ms</b>로, 일반 온라인 기준보다 50ms쯤 빨랐습니다. 그래서 이 페이지는 280ms 안팎을 '보통', 220ms 안팎을 '빠름'으로 보고 결과 옆에 적어 줍니다.</p>
+<p>교과서에 나오는 값은 더 빠릅니다. 대학생 나이의 단순 반응시간은 <b>빛 약 190ms, 소리 약 160ms</b>로 알려져 있습니다(실험실 장비 기준). 실험실 값과 웹 값이 100ms 가까이 차이 나는 건 사람이 달라서가 아니라 <b>화면·마우스·터치스크린이 더하는 지연</b> 때문입니다. 그러니 내 기록은 다른 사람의 기록보다 <b>같은 기기로 잰 내 예전 기록</b>과 비교할 때 가장 정확합니다. 이 페이지는 최근 기록 10개를 내 브라우저에만 저장해 두고 보여 줍니다.</p>
+
+<h2>시각과 소리, 어느 쪽이 더 빠를까</h2>
+<p>소리 반응이 빛 반응보다 30ms 안팎 빠른 것이 보통입니다. 인도 의대생 120명을 잰 연구(Jain 등, 2015)에서도 남녀 모두 청각 반응이 시각 반응보다 뚜렷하게 빨랐고, 규칙적으로 운동하는 학생이 운동하지 않는 학생보다 빨랐습니다. 소리 모드를 고르면 화면은 그대로 두고 삐 소리만 나니, 눈이 아니라 귀로 반응해 보세요. 결과 판정은 시각 기준표에 30ms를 더해 같은 눈금으로 비교합니다.</p>
+
+<h2>이 테스트는 어떻게 재나</h2>
+<p>① 누르면 빨간 화면이 1.5~4.5초 사이 <b>무작위 시간</b>만큼 기다립니다. 매번 달라서 리듬으로 맞힐 수 없습니다. ② 초록색으로 바뀐 순간부터 손가락이 닿거나 키가 눌린 순간까지를 잽니다. 시작 시각은 색을 바꾼 명령이 아니라 <b>초록색이 실제로 화면에 나간 프레임</b> 시각으로 잡고, 끝 시각은 브라우저가 기록한 누름 이벤트 시각을 씁니다. 그래서 계산 처리에 걸린 시간은 기록에 섞이지 않습니다. ③ 소리 모드는 소리를 미리 예약해 두고, 브라우저가 알려 주는 스피커 출력 지연까지 더한 시각을 시작으로 씁니다.</p>
+<p>초록색이 되기 전에 누르면 <b>부정 출발</b>로 그 회차를 다시 합니다. 초록색이 된 뒤라도 <b>100ms 안에 누르면</b> 눈으로 보고 누른 게 아니라 미리 누른 '예측 반응'으로 보고 무효 처리합니다. 사람의 눈·뇌·손가락이 신호를 전달하는 데 최소 100ms 안팎이 걸리기 때문에 반응시간 연구에서 흔히 쓰는 기준입니다(연구마다 기준값은 조금씩 다릅니다). 2초 넘게 걸린 회차도 딴짓으로 보고 다시 잽니다.</p>
+
+<h2>기기가 기록에 더하는 지연</h2>
+<table>
+<tr><th>원인</th><th>더해지는 시간</th></tr>
+<tr><td>60Hz 화면(대부분의 모니터·폰) 한 프레임</td><td>최대 약 17ms</td></tr>
+<tr><td>120Hz 화면(게이밍 모니터·최신 폰) 한 프레임</td><td>최대 약 8ms</td></tr>
+<tr><td>터치스크린 인식</td><td>기기마다 다름</td></tr>
+<tr><td>블루투스 이어폰(소리 모드)</td><td>보정 안 됨, 크게 늦어질 수 있음</td></tr>
+</table>
+<p class="sub">화면 프레임 값은 1초 ÷ 주사율로 구한 최대치입니다. 소리 모드는 블루투스 이어폰 대신 기기 스피커나 유선 이어폰으로 재세요. 브라우저는 블루투스 지연을 알려 주지 않습니다.</p>
+
+<h2>예시로 보는 결과 읽기</h2>
+<p><b>예 1. 폰으로 시각 5회: 312, 289, 274, 301, 268ms.</b> 평균 289ms, 중앙값 289ms, 최고 268ms. 온라인 평균(약 280ms) 근처라 '보통'입니다. 폰 터치 지연을 생각하면 나쁘지 않은 기록입니다.</p>
+<p><b>예 2. 게이밍 마우스로 시각 5회: 215, 198, 226, 207, 233ms.</b> 평균 216ms, 최고 198ms. 게이머 연구 평균(약 220ms) 수준으로 '빠름'입니다. 들쭉날쭉한 정도(표준편차)가 13ms로 작아 집중이 잘 된 상태입니다.</p>
+<p><b>예 3. 같은 사람이 소리 모드 5회: 186, 179, 201, 175, 192ms.</b> 평균 187ms로 시각보다 약 30ms 빠릅니다. 판정은 187+30=217ms를 시각 눈금에 대 '빠름'입니다.</p>
+
+<h2>반응속도를 빠르게 하려면</h2>
+<p>측정값을 가장 크게 바꾸는 건 연습보다 <b>컨디션과 기기</b>입니다. 잠이 부족하거나 피곤하면 기록이 눈에 띄게 늦어지고, 처음 한두 번은 손이 덜 풀려 느린 경우가 많습니다. 몇 번 연습한 뒤 재고, 마우스는 유선으로, 화면은 주사율이 높은 쪽을 쓰면 기록이 좋아집니다. 게임 실력과 관련해선 반응속도 하나보다 예측·조준 같은 다른 능력이 더 크게 작용하니, 숫자 하나에 너무 얽매일 필요는 없습니다.</p>
+
+<h2>자주 묻는 질문</h2>
+<p><b>Q. 평균과 중앙값 중 무엇을 봐야 하나요?</b><br>한 번 크게 늦은 회차가 있으면 평균이 끌려 올라갑니다. 반응시간은 원래 느린 쪽으로 길게 퍼지는 분포라 연구에서도 중앙값을 함께 봅니다. 둘 다 보여 드리니, 평소 실력은 중앙값으로 보세요.</p>
+<p><b>Q. 폰과 컴퓨터 기록이 다른데 어느 게 맞나요?</b><br>둘 다 맞습니다. 기기마다 화면·입력 지연이 달라 같은 사람도 수십 ms 차이가 납니다. 비교는 같은 기기끼리 하세요.</p>
+<p><b>Q. 100ms보다 빠르게 눌렀는데 왜 무효인가요?</b><br>사람이 빛을 보고 손가락을 움직이기까지 걸리는 최소 시간보다 짧기 때문입니다. 그 기록은 신호를 보고 누른 것이 아니라 감으로 미리 누른 것이라 판단해 다시 잽니다.</p>
+<p><b>Q. 키보드로도 되나요?</b><br>네. 측정 칸을 한 번 누르거나 Tab으로 고른 뒤 스페이스바나 Enter로 하면 됩니다. 마우스 클릭은 버튼을 뗄 때가 아니라 누르는 순간으로 잽니다.</p>
+<p><b>Q. 내 기록이 서버에 저장되나요?</b><br>아니요. 측정과 최근 기록 10개 저장은 모두 이 브라우저 안(로컬 저장소)에서만 이루어지고 어디에도 전송하지 않습니다. 브라우저 데이터를 지우면 기록도 사라집니다.</p>
+
+<p>재미로 하는 도구가 더 필요하면 <a href="/typing/">타자연습(타수 측정)</a>, <a href="/timer/">타이머·스톱워치</a>, <a href="/ladder-game/">사다리타기</a>, <a href="/spin-wheel/">돌림판 돌리기</a>를 쓰세요.</p>
+
+<div class="src"><b>기준 (확인일 2026-12-08)</b><br>
+· 온라인 평균 약 280ms(Human Benchmark 8,100만 명)·게이머 연구 평균 약 220ms·측정 방식(무작위 대기 후 색 변화, 먼저 누르면 무효): Xu·Claypool, 「Reflex – An Open-source Tool for Measuring Human Reaction Times」, WPI (<a href="https://web.cs.wpi.edu/~claypool/papers/reflex-qomex-25/paper.pdf" rel="nofollow">논문 PDF</a>).<br>
+· 실험실 단순 반응 빛 약 190ms·소리 약 160ms, 청각이 시각보다 빠름: Jain 등 2015, Int J Appl Basic Med Res 5(2):124–127 (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4456887" rel="nofollow">PMC 원문</a>).<br>
+· '빠름·보통' 구간은 위 두 값을 기준으로 이 사이트가 정한 참고용 눈금이며 의학 검사가 아닙니다. 100ms 미만 무효는 반응시간 연구의 흔한 관행을 따랐습니다.<br>
+· 계산 로직은 공개 파일 <a href="react.js">react.js</a>에 있고, 판정·통계·대기시간 규칙을 자체검사로 돌린 뒤 배포했습니다.</div>
+</article>
+
+<!-- tool-nav -->
+<!-- /tool-nav -->
+<footer>
+  측정과 기록은 브라우저 안에서만 처리하고 어디에도 전송하지 않습니다.
+</footer>
+</main>
+<img src="https://hits.sh/kyoobaeklee.github.io/reaction-test.svg" alt="" width="1" height="1" style="position:absolute;left:-9999px">
+<script src="react.js"></script>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var N = 5, KEY = 'reaction-test-history';
+var mode = 'visual', state = 'idle', results = [], signalAt = null, due = null, timer = null, ctx = null, osc = null;
+var pad = $('pad');
+
+function show(cls, html) { pad.className = cls; pad.innerHTML = html; }
+function dots() { var h = ''; for (var i = 0; i < N; i++) h += '<span class="' + (i < results.length ? 'on' : '') + '"></span>'; $('dots').innerHTML = h; }
+function idle() {
+  state = 'idle'; results = []; dots(); $('out').innerHTML = '';
+  show(mode === 'audio' ? 'audio' : '', '<div>눌러서 시작</div><div class="hint">' + (mode === 'audio' ? '삐 소리가 나면 바로 누르세요 · 소리를 켜 주세요' : '빨간 화면이 초록색으로 바뀌면 바로 누르세요') + ' · ' + N + '회 측정</div>');
+}
+function cancel() { clearTimeout(timer); if (osc) { try { osc.stop(); } catch (e) {} osc = null; } signalAt = null; due = null; }
+
+function arm() {
+  cancel(); state = 'wait';
+  var w = waitMs(Math.random());
+  if (mode === 'audio') {
+    show('audio', '<div>소리를 기다리세요…</div><div class="hint">' + (results.length + 1) + ' / ' + N + '회</div>');
+    var at = ctx.currentTime + w / 1000;
+    osc = ctx.createOscillator(); var g = ctx.createGain();
+    osc.frequency.value = 880; g.gain.value = 0.3; osc.connect(g); g.connect(ctx.destination);
+    osc.start(at); osc.stop(at + 0.25);
+    var ts = ctx.getOutputTimestamp ? ctx.getOutputTimestamp() : null;
+    // 오디오 시계 → performance 시계로 옮기고 스피커 출력 지연을 더한다(블루투스 지연은 브라우저가 모름)
+    var base = ts && ts.performanceTime ? ts.performanceTime + (at - ts.contextTime) * 1000 : performance.now() + w;
+    var sa = due = base + ((ctx.outputLatency || ctx.baseLatency || 0) * 1000);
+    timer = setTimeout(function () { signalAt = sa; state = 'go'; }, Math.max(0, sa - performance.now()));
+  } else {
+    show('wait', '<div>기다리세요…</div><div class="hint">' + (results.length + 1) + ' / ' + N + '회 · 초록색이 되면 누르기</div>');
+    timer = setTimeout(function () {
+      requestAnimationFrame(function () {
+        show('go', '<div class="ms">지금!</div>'); state = 'go';
+        signalAt = performance.now();
+        // 다음 프레임 시각 ≈ 초록색이 실제 화면에 나간 시각
+        requestAnimationFrame(function (t2) { signalAt = t2; });
+      });
+    }, w);
+  }
+}
+
+function finish() {
+  state = 'done'; var s = stats(results), b = band(s.median, mode);
+  show(mode === 'audio' ? 'audio' : '', '<div class="ms">' + s.median + 'ms</div><div>' + b.label + '</div><div class="hint">중앙값 기준 · 다시 하려면 누르세요</div>');
+  $('out').innerHTML = '<tr class="big"><td>중앙값</td><td>' + s.median + 'ms</td></tr>' +
+    '<tr><td>평균</td><td>' + s.mean + 'ms</td></tr><tr><td>최고 기록</td><td>' + s.best + 'ms</td></tr>' +
+    '<tr><td>가장 느린 회차</td><td>' + s.worst + 'ms</td></tr><tr><td>들쭉날쭉한 정도(표준편차)</td><td>' + s.sd + 'ms</td></tr>' +
+    '<tr><td>회차별</td><td>' + results.join(', ') + '</td></tr>' +
+    '<tr><td>판정 (' + (mode === 'audio' ? '소리' : '시각') + ')</td><td>' + b.label + '</td></tr><tr><td colspan="2" class="sub" style="text-align:left;font-weight:400">' + b.note + '</td></tr>';
+  var h = []; try { h = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
+  h.unshift({ d: new Date().toISOString().slice(0, 10), m: mode, v: s.median }); h = h.slice(0, 10);
+  try { localStorage.setItem(KEY, JSON.stringify(h)); } catch (e) {}
+  history_();
+}
+function history_() {
+  var h = []; try { h = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
+  $('hist').textContent = h.length ? '내 최근 기록(중앙값): ' + h.map(function (x) { return x.d.slice(5) + ' ' + (x.m === 'audio' ? '소리 ' : '') + x.v + 'ms'; }).join(', ') : '';
+}
+
+function press(t) {
+  if (state === 'idle' || state === 'done') {
+    if (state === 'done') { results = []; $('out').innerHTML = ''; dots(); }
+    // 소리 모드는 오디오 시계가 돌기 시작한 뒤 예약해야 시각 대응(getOutputTimestamp)이 맞다
+    if (mode === 'audio') { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); state = 'wait'; return ctx.resume().then(arm); }
+    return arm();
+  }
+  if (state === 'early') return arm();
+  if (state !== 'wait' && state !== 'go') return;
+  // 소리 모드는 타이머가 늦게 돌아도 예약된 소리 시각이 지났으면 정상 반응으로 본다
+  var r = judge(state === 'go' ? signalAt : (due != null && t >= due ? due : null), t);
+  if (r.kind === 'ok') {
+    cancel(); results.push(r.ms); dots();
+    if (results.length >= N) return finish();
+    state = 'early'; // 다음 회차는 누르면 시작
+    return show(mode === 'audio' ? 'audio' : '', '<div class="ms">' + r.ms + 'ms</div><div class="hint">' + results.length + ' / ' + N + '회 · 누르면 다음 회차</div>');
+  }
+  cancel(); state = 'early';
+  var msg = r.kind === 'early' ? '너무 빨랐어요! (부정 출발)' : r.kind === 'anticipation' ? r.ms + 'ms — 미리 누른 것으로 보고 무효' : r.ms + 'ms — 너무 늦어 무효';
+  show('early', '<div>' + msg + '</div><div class="hint">이 회차를 다시 합니다 · 누르면 계속</div>');
+}
+function evTime(e) { var n = performance.now(); return e.timeStamp > 0 && Math.abs(n - e.timeStamp) < 1000 ? e.timeStamp : n; }
+pad.addEventListener('pointerdown', function (e) { if (e.button > 0) return; e.preventDefault(); press(evTime(e)); });
+pad.addEventListener('keydown', function (e) { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); press(evTime(e)); } });
+function setMode(m) { cancel(); mode = m; $('mVis').setAttribute('aria-pressed', m === 'visual'); $('mAud').setAttribute('aria-pressed', m === 'audio'); idle(); pad.focus(); }
+$('mVis').addEventListener('click', function () { setMode('visual'); });
+$('mAud').addEventListener('click', function () { setMode('audio'); });
+idle(); history_();
+</script>
+<p style="text-align:center;font-size:.85rem;color:#666;margin:32px 0 16px"><a href="/about.html">사이트 소개·문의</a> · <a href="/privacy.html">개인정보처리방침</a></p>
+</body>
+</html>
