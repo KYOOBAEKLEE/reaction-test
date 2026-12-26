@@ -32,7 +32,10 @@ function band(ms, mode) {
   for (var i = 0; i < BANDS.length; i++) if (x < BANDS[i][0]) return { label: BANDS[i][1], note: BANDS[i][2] };
 }
 
-if (typeof module !== 'undefined') module.exports = { waitMs: waitMs, judge: judge, stats: stats, band: band };
+// 본문 표용 단순 등속 계산: 이동 거리(m) = km/h ÷ 3.6 × 초, 도달 시간(초) = m ÷ (km/h ÷ 3.6)
+function travel(kmh, sec) { return kmh / 3.6 * sec; }
+function arrive(m, kmh) { return m / (kmh / 3.6); }
+if (typeof module !== 'undefined') module.exports = { waitMs: waitMs, judge: judge, stats: stats, band: band, travel: travel, arrive: arrive };
 
 if (typeof require !== 'undefined' && typeof module !== 'undefined' && require.main === module) {
   var a = require('assert');
@@ -54,5 +57,10 @@ if (typeof require !== 'undefined' && typeof module !== 'undefined' && require.m
   var e1 = stats([312, 289, 274, 301, 268]); a.strictEqual(e1.mean, 289); a.strictEqual(e1.median, 289); a.strictEqual(e1.best, 268); a.strictEqual(band(e1.median).label, '보통');
   var e2 = stats([215, 198, 226, 207, 233]); a.strictEqual(e2.mean, 216); a.strictEqual(e2.best, 198); a.strictEqual(e2.sd, 13); a.strictEqual(band(e2.median).label, '빠름');
   var e3 = stats([186, 179, 201, 175, 192]); a.strictEqual(e3.mean, 187); a.strictEqual(band(e3.mean, 'audio').label, '빠름');
+  // 본문 '0.1초가 만드는 차이' 표(2026-12-27)
+  a.ok(Math.abs(60.5 * 0.3048 - 18.44) < 0.001); // 60피트 6인치
+  [[130, '0.51', '0.23'], [140, '0.47', '0.19'], [150, '0.44', '0.16'], [160, '0.41', '0.13']].forEach(function (t) { var s = arrive(18.44, t[0]); a.strictEqual(s.toFixed(2), t[1]); a.strictEqual((s - 0.28).toFixed(2), t[2]); });
+  [[30, '2.3', '8.3'], [50, '3.9', '13.9'], [80, '6.2', '22.2'], [100, '7.8', '27.8']].forEach(function (t) { a.strictEqual(travel(t[0], 0.28).toFixed(1), t[1]); a.strictEqual(travel(t[0], 1).toFixed(1), t[2]); });
+  a.strictEqual(travel(100, 0.25).toFixed(1), '6.9'); a.strictEqual(Math.round(280 / (1000 / 60)), 17); a.strictEqual(Math.round(220 / (1000 / 60)), 13); a.strictEqual((1000 / 60).toFixed(1), '16.7');
   console.log('ok 반응속도 계산 검증 통과');
 }
